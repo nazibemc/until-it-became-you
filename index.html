@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100906">
+<title>Until It Became You ♡</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100906;color:#f6e7ce}
+  body{font-family:Georgia,"Times New Roman",serif}
+  .screen{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#24160e 0%,#100906 68%,#080503 100%);transition:opacity 1.2s ease}
+  #intro{z-index:3;text-align:center;padding:28px}
+  .eyebrow{font-style:italic;font-size:clamp(19px,4vw,30px);line-height:1.35;color:#e9d9c6;opacity:0;animation:fadeUp 1.4s .35s forwards}
+  .love{font-weight:bold;letter-spacing:.04em;font-size:clamp(42px,10vw,76px);margin-top:22px;color:#fff0d7;text-shadow:0 0 8px #f4c98c,0 0 25px #b77b43,0 0 55px #a55e2c;opacity:0;animation:glowIn 1.5s 1.2s forwards}
+  .hint{font:12px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9c8065;margin-top:44px;opacity:0;animation:fadeUp 1s 2.3s forwards}
+  #reveal{z-index:1;opacity:0;pointer-events:none}
+  #portrait{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vignette{position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,7,4,.7),transparent 34%,rgba(12,7,4,.24)),radial-gradient(ellipse,transparent 35%,rgba(5,3,2,.52) 100%);pointer-events:none}
+  .topline{position:absolute;top:5.5%;left:0;width:100%;text-align:center;font-style:italic;font-size:clamp(19px,4vw,29px);letter-spacing:.03em;color:#f6e7d4;text-shadow:0 2px 12px #000;opacity:0;transition:opacity 1.5s}
+  .bottomline{position:absolute;bottom:8%;left:0;width:100%;text-align:center;font-style:italic;font-size:clamp(27px,6vw,48px);color:#fff0dc;text-shadow:0 2px 15px #000,0 0 20px #c08a54;opacity:0;transition:opacity 2s}
+  #replay{position:absolute;bottom:3%;right:5%;z-index:4;border:1px solid #b89b7b66;background:#160e09aa;color:#e9d9c6;border-radius:30px;padding:9px 15px;font:11px Arial,sans-serif;letter-spacing:.12em;cursor:pointer;opacity:0;transition:opacity 1s}
+  #replay.show{opacity:.8}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes glowIn{0%{opacity:0;transform:scale(.88);filter:blur(8px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<section id="intro" class="screen">
+  <div>
+    <div class="eyebrow">before 2026 ends,<br>he sent me this</div>
+    <div class="love">I love you</div>
+    <div class="hint">a little message, in 60 languages</div>
+  </div>
+</section>
+<section id="reveal" class="screen">
+  <canvas id="portrait"></canvas>
+  <div class="vignette"></div>
+  <div class="topline" id="topline">one love, every language</div>
+  <div class="bottomline" id="bottomline">until it became you ♡</div>
+</section>
+<button id="replay" type="button">↻ REPLAY</button>
+<script>
+const words = [
+"I love you","Te amo","Je t'aime","Ich liebe dich","Ti amo","愛してる","사랑해","Я тебя люблю",
+"मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি","நான் உன்னை காதலிக்கிறேன்","હું તને પ્રેમ કરું છું",
+"Eu te amo","Ik hou van jou","Jeg elsker deg","Jag älskar dig","Jeg elsker dig","Rakastan sinua",
+"愛してるよ","我爱你","我愛你","Mahal kita","Aku cinta kamu","Saya cinta padamu","Aşkım, seni seviyorum",
+"Seni seviyorum","أحبك","أحبكِ","أحبك جدا","אני אוהב אותך","אני אוהבת אותך","Σε αγαπώ",
+"Te iubesc","Kocham cię","Miluji tě","Ľúbim ťa","Volim te","Ljubim te","Я тебе кохаю",
+"Кохаю тебе","Szeretlek","T'estimo","Quérote","Eu amo-te","Ma armastan sind",
+"Es mīlu tevi","Aš tave myliu","Inħobbok","Ninakupenda","Ngiyakuthanda",
+"Mo nifẹ rẹ","A hụrụ m gị n'anya","Nakupenda","Mi amas vin","Ik hou van je",
+"Main tumse pyar karta hoon","Naan unnai kaadhalikkiren","હું તને ચાહું છું",
+"আমি তোকে ভালোবাসি","Mwen renmen ou","Aloha wau iā ʻoe"
+];
+
+const intro = document.getElementById('intro');
+const reveal = document.getElementById('reveal');
+const canvas = document.getElementById('portrait');
+const ctx = canvas.getContext('2d', {alpha:false});
+const img = new Image();
+img.src = 'gf.jpg';
+let raf = 0, started = false, revealTimer;
+
+function fitCanvas(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth*dpr);
+  canvas.height = Math.round(innerHeight*dpr);
+  canvas.style.width = innerWidth+'px';
+  canvas.style.height = innerHeight+'px';
+}
+function drawMosaic(time){
+  if(!img.complete || !img.naturalWidth) return;
+  const w=canvas.width,h=canvas.height;
+  const scale=Math.max(w/img.width,h/img.height);
+  const dw=img.width*scale, dh=img.height*scale;
+  // Slightly favor the left side of the original photo so her face stays in frame.
+  const dx=(w-dw)*0.43, dy=(h-dh)/2;
+  ctx.fillStyle='#120b07';ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.filter='sepia(.62) saturate(.72) contrast(1.12) brightness(.78)';
+  ctx.drawImage(img,dx,dy,dw,dh);
+  ctx.restore();
+  const step=Math.max(7,Math.round(w/105));
+  const sample=ctx.getImageData(0,0,w,h);
+  ctx.fillStyle='rgba(13,7,4,.48)';ctx.fillRect(0,0,w,h);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  let idx=0;
+  for(let y=step/2;y<h;y+=step){
+    for(let x=step/2;x<w;x+=step){
+      const p=(Math.floor(y)*w+Math.floor(x))*4;
+      const r=sample.data[p],g=sample.data[p+1],b=sample.data[p+2];
+      const lum=(r*.3+g*.59+b*.11)/255;
+      const word=words[idx++%words.length];
+      const alpha=.18+lum*.78;
+      ctx.font=`${Math.max(6,step*.72)}px Georgia`;
+      ctx.fillStyle=`rgba(242, ${Math.round(202+lum*35)}, ${Math.round(155+lum*55)}, ${alpha})`;
+      ctx.fillText(word,x,y);
+    }
+  }
+  // Gentle moving glow, keeping the photo-text mosaic readable.
+  const glowX=(.5+Math.sin(time/2600)*.22)*w;
+  const grad=ctx.createRadialGradient(glowX,h*.46,0,glowX,h*.46,w*.48);
+  grad.addColorStop(0,'rgba(255,205,145,.08)');
+  grad.addColorStop(1,'rgba(0,0,0,.2)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+}
+function animate(t){drawMosaic(t);raf=requestAnimationFrame(animate)}
+function start(){
+  if(started)return;started=true;
+  intro.style.opacity='0';
+  setTimeout(()=>{
+    intro.style.display='none';
+    reveal.style.opacity='1';
+    fitCanvas();
+    raf=requestAnimationFrame(animate);
+    setTimeout(()=>document.getElementById('topline').style.opacity='1',900);
+    setTimeout(()=>document.getElementById('bottomline').style.opacity='1',2200);
+    setTimeout(()=>document.getElementById('replay').classList.add('show'),3300);
+  },1100);
+}
+img.onload=()=>{revealTimer=setTimeout(start,3900)};
+img.onerror=()=>{document.querySelector('.hint').textContent='Please keep gf.jpg beside index.html';};
+window.addEventListener('resize',()=>{if(started)fitCanvas()});
+document.getElementById('replay').addEventListener('click',()=>{
+  cancelAnimationFrame(raf);
+  started=false;
+  document.getElementById('topline').style.opacity='0';
+  document.getElementById('bottomline').style.opacity='0';
+  document.getElementById('replay').classList.remove('show');
+  reveal.style.opacity='0';
+  intro.style.display='grid';intro.style.opacity='1';
+  // Restart the intro animations.
+  document.querySelector('.eyebrow').style.animation='none';
+  document.querySelector('.love').style.animation='none';
+  document.querySelector('.hint').style.animation='none';
+  void intro.offsetWidth;
+  document.querySelector('.eyebrow').style.animation='';
+  document.querySelector('.love').style.animation='';
+  document.querySelector('.hint').style.animation='';
+  clearTimeout(revealTimer);
+  revealTimer=setTimeout(start,3900);
+});
+</script>
+</body>
+</html>
