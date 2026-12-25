@@ -225,6 +225,9 @@ $("file").onchange = e => {
   chosen.onload = () => build(chosen);
   chosen.src = URL.createObjectURL(f);
 };
+  const music = new Audio("song.mp3");
+music.loop = true;
+addEventListener("pointerup", () => music.play(), { once: true });
 </script>
 </body>
 </html>
