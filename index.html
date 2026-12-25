@@ -225,9 +225,22 @@ $("file").onchange = e => {
   chosen.onload = () => build(chosen);
   chosen.src = URL.createObjectURL(f);
 };
-  const music = new Audio("song.mp3");
+
+// Opening message
+const intro = document.createElement("div");
+intro.style.cssText = "position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:30px;text-align:center;background:#110a07;cursor:pointer";
+intro.innerHTML = '<p style="margin:0;font-style:italic;font-size:28px;line-height:1.6">Hey, my Suhashini.<br>The year 2026 is almost ending, but still.....</p><small style="opacity:.6">tap to continue</small>';
+document.body.appendChild(intro);
+intro.onclick = () => {
+  intro.remove();
+  if (items) play();
+};
+
+// Music: upload song.mp3 next to this file
+const music = new Audio("song.mp3");
 music.loop = true;
-addEventListener("pointerup", () => music.play(), { once: true });
+addEventListener("pointerup", () => music.play().catch(() => {}), { once: true });
 </script>
 </body>
 </html>
+
