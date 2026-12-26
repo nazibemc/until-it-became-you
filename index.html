@@ -276,7 +276,7 @@ album.append(close, pics);
 document.body.append(last, page, album);
 
 for (let i = 1; i <= 12; i++) {          // 1.jpg, 2.jpg ... 12.jpg
-  const p = make("img", "width:100%;margin-bottom:18px;border-radius:14px");
+  const p = make("img", "width:100%;max-height:75vh;object-fit:contain;border-radius:14px");
   p.onerror = () => p.remove();
   p.src = i + ".jpg";
   pics.appendChild(p);
@@ -314,10 +314,31 @@ last.onclick = () => {
     albumBtn.style.display = "block";
     page.scrollTop = page.scrollHeight;
     burst();
-  }, 55);
+  }, 30);
 };
-albumBtn.onclick = () => album.style.display = "block";
-close.onclick = () => album.style.display = "none";
+// Slideshow: one photo at a time
+let show, slide = 0;
+function nextSlide() {
+  const list = [...pics.children];
+  if (!list.length) return;
+  list.forEach((p, i) => p.style.display = i === slide % list.length ? "block" : "none");
+  list[slide % list.length].animate([
+    { opacity: 0, transform: "scale(.94)" },
+    { opacity: 1, transform: "scale(1)" }
+  ], 900);
+  slide++;
+}
+albumBtn.onclick = () => {
+  album.style.display = "block";
+  slide = 0;
+  nextSlide();
+  clearInterval(show);
+  show = setInterval(nextSlide, 3000);   // 3000 = 3 seconds per photo
+};
+close.onclick = () => {
+  album.style.display = "none";
+  clearInterval(show);
+};
 
 (function watch() {
   requestAnimationFrame(watch);
