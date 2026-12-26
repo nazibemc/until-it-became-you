@@ -240,7 +240,89 @@ intro.onclick = () => {
 const music = new Audio("song.mp3");
 music.loop = true;
 addEventListener("pointerup", () => music.play().catch(() => {}), { once: true });
+
+// ====== Last memories ======
+const LETTER = `আমার প্রিয়তমা,
+
+আবারও একটি নতুন বছর আমাদের সামনে এসে দাঁড়িয়েছে। তোমাকে নিয়ে আমার এই দীর্ঘ পথচলার প্রতিটি মুহূর্ত যেন আমার স্মৃতির পাতায় লেখা একেকটি নতুন অধ্যায়। আজও চোখ বন্ধ করলে সেই রোদ্রোজ্জ্বল বিকেলে তোমার মায়াবী হাসিটা চোখের সামনে ভেসে ওঠে। মনে হয়, এই তো সেদিনের কথা!
+
+তুমি আমার থেকে অনেক দূরে থাকলেও, বিশ্বাস করো, প্রতিটি মুহূর্তে তোমাকে অনুভব করি। প্রতিটি ক্ষণে তোমাকে মিস করি। এক পলকের জন্যও মনে হয় না যে তুমি আমার জীবনে নেই। দূরত্ব শুধু আমাদের মাঝে, কিন্তু আমার প্রতিটি অনুভূতিতে তুমি ঠিক আগের মতোই জড়িয়ে আছো।
+
+যাই হোক, নতুন বছরের অনেক অনেক শুভেচ্ছা, আমার ভালোবাসা। ❤️ আর তোমার জন্মদিনের জন্য রইল আগাম শুভেচ্ছা ও একরাশ ভালোবাসা।
+
+জানো, এই পৃথিবীতে হয়তো আমিই সবচেয়ে অভাগা মানুষ, যে নিজের প্রিয় মানুষটার জন্মদিনে তার পাশে থাকতে পারেনি। তোমার সেই বিশেষ দিনটাতে তোমার সঙ্গে থাকতে না পারার আক্ষেপটা সত্যিই অনেক বেশি। কতটা মিস করেছি তোমাকে, তা হয়তো ভাষায় কখনো বোঝাতে পারব না।
+
+শুধু চাই, নতুন বছরটা তোমার জীবনে অনেক আনন্দ, শান্তি আর সুন্দর মুহূর্ত নিয়ে আসুক। আর আমাদের গল্পটা এভাবেই চলতে থাকুক, সময়ের সঙ্গে আরও গভীর হয়ে, আরও সুন্দর হয়ে।
+
+ভালো থেকো, আমার প্রিয়তমা। অনেক ভালোবাসি তোমাকে। ❤️`;
+
+const make = (tag, css, text = "") => {
+  const el = document.createElement(tag);
+  el.style.cssText = css;
+  el.textContent = text;
+  return el;
+};
+const FULL = "position:fixed;inset:0;overflow-y:auto;background:#110a07;display:none;";
+const last = make("button", "position:fixed;display:none;z-index:5;left:50%;bottom:80px;transform:translateX(-50%);white-space:nowrap;background:#000a", "Last memories ❤");
+const page = make("div", FULL + "z-index:10");
+const letter = make("p", "max-width:520px;margin:0 auto;padding:40px 26px 20px;white-space:pre-wrap;font-size:19px;line-height:1.9");
+const wish = make("h1", "display:none;text-align:center;color:#ff9fb2;font-size:36px", "Happy Birthday 🎂");
+const albumBtn = make("button", "display:none;margin:10px auto 50px", "Album 📷");
+const album = make("div", FULL + "z-index:11");
+const close = make("button", "display:block;margin:20px auto", "← Back");
+const pics = make("div", "max-width:520px;margin:auto;padding:0 20px 40px");
+page.append(letter, wish, albumBtn);
+album.append(close, pics);
+document.body.append(last, page, album);
+
+for (let i = 1; i <= 12; i++) {          // 1.jpg, 2.jpg ... 12.jpg
+  const p = make("img", "width:100%;margin-bottom:18px;border-radius:14px");
+  p.onerror = () => p.remove();
+  p.src = i + ".jpg";
+  pics.appendChild(p);
+}
+
+function burst() {
+  const colors = ["#ff6b8b", "#ffd166", "#7bdff2", "#b794f6", "#8ce99a"];
+  for (let i = 0; i < 140; i++) {
+    const bit = make("i", "position:fixed;z-index:30;left:50%;top:45%;width:7px;height:12px;pointer-events:none;background:" + colors[i % 5]);
+    document.body.appendChild(bit);
+    const a = Math.random() * 7, r = 80 + Math.random() * 260;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    bit.animate([
+      { transform: "translate(0,0) rotate(0)", opacity: 1 },
+      { transform: `translate(${x}px,${y}px) rotate(400deg)`, opacity: 1, offset: .4 },
+      { transform: `translate(${x}px,${y + 300}px) rotate(900deg)`, opacity: 0 }
+    ], { duration: 2200 + Math.random() * 1200, easing: "ease-out", fill: "forwards" }).onfinish = () => bit.remove();
+  }
+}
+
+let typing;
+last.onclick = () => {
+  clearInterval(typing);
+  page.style.display = "block";
+  wish.style.display = albumBtn.style.display = "none";
+  letter.textContent = "";
+  const chars = Intl.Segmenter ? [...new Intl.Segmenter("bn").segment(LETTER)].map(p => p.segment) : Array.from(LETTER);
+  let n = 0;
+  typing = setInterval(() => {
+    letter.textContent += chars[n++];
+    page.scrollTop = page.scrollHeight;
+    if (n < chars.length) return;
+    clearInterval(typing);
+    wish.style.display = "block";
+    albumBtn.style.display = "block";
+    page.scrollTop = page.scrollHeight;
+    burst();
+  }, 55);
+};
+albumBtn.onclick = () => album.style.display = "block";
+close.onclick = () => album.style.display = "none";
+
+(function watch() {
+  requestAnimationFrame(watch);
+  last.style.display = items && !playing ? "block" : "none";
+})();
 </script>
 </body>
 </html>
-
