@@ -272,7 +272,6 @@ const album = make("div", FULL + "z-index:11");
 const close = make("button", "display:block;margin:20px auto", "← Back");
 const pics = make("div", "max-width:520px;margin:auto;padding:0 20px 40px");
 page.append(letter, wish, albumBtn);
-album.append(close, pics);
 document.body.append(last, page, album);
 
 for (let i = 1; i <= 12; i++) {          // 1.jpg, 2.jpg ... 12.jpg
@@ -316,29 +315,75 @@ last.onclick = () => {
     burst();
   }, 30);
 };
-// Slideshow: one photo at a time
-let show, slide = 0;
-function nextSlide() {
-  const list = [...pics.children];
-  if (!list.length) return;
-  list.forEach((p, i) => p.style.display = i === slide % list.length ? "block" : "none");
-  list[slide % list.length].animate([
-    { opacity: 0, transform: "scale(.94)" },
-    { opacity: 1, transform: "scale(1)" }
-  ], 900);
-  slide++;
+// ====== Our museum ======
+const room = make("div", "position:absolute;inset:0;overflow:hidden;background:linear-gradient(#4a1f26 0 74%,#c99a5b 74% 75%,#5b3a24 75%)");
+const title = make("div", "position:absolute;top:70px;width:100%;text-align:center;font-style:italic;font-size:20px");
+const painting = make("div", "position:absolute;top:18%;left:50%;transform:translateX(-50%);padding:10px;background:#c9a04e;box-shadow:0 0 0 4px #8a6a2c,0 18px 50px #000a,0 -30px 80px #ffe0a055");
+const art = make("img", "display:block;max-width:72vw;max-height:38vh");
+const bubble = make("div", "position:absolute;bottom:calc(8% + 190px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#331;padding:8px 18px;border-radius:20px;display:none");
+const go = make("button", "position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000a;display:none");
+painting.appendChild(art);
+
+const person = (body) => {
+  const d = make("div", "position:absolute;bottom:8%;left:50%;width:90px;height:180px;display:none");
+  d.innerHTML = '<svg viewBox="0 0 90 180" width="90" height="180">' + body + '</svg>';
+  return d;
+};
+const face = '<circle cx="45" cy="34" r="20" fill="#f1c7a3"/><circle cx="38" cy="34" r="2.5"/><circle cx="52" cy="34" r="2.5"/><path d="M38 43q7 6 14 0" stroke="#833" stroke-width="2" fill="none"/>';
+const girl = person('<path d="M20 70V30Q22 6 45 8Q68 6 70 30V70Z" fill="#2b1712"/>' + face + '<path d="M24 30Q45 2 66 30Q45 14 24 30" fill="#2b1712"/><path d="M36 55h18l18 75H18Z" fill="#e8688a"/><path d="M37 62L14 106M53 62l28 42" stroke="#f1c7a3" stroke-width="7" stroke-linecap="round"/><path d="M37 130v42M53 130v42" stroke="#f1c7a3" stroke-width="8" stroke-linecap="round"/>');
+const boy = person(face + '<path d="M24 30Q24 8 47 11Q68 10 66 30Q45 18 24 30" fill="#171010"/><rect x="29" y="55" width="32" height="58" rx="10" fill="#4a78b5"/><path d="M34 64L9 104M56 64l20 44" stroke="#f1c7a3" stroke-width="8" stroke-linecap="round"/><path d="M37 112v60M53 112v60" stroke="#20283a" stroke-width="12" stroke-linecap="round"/>');
+room.append(title, painting, girl, boy, bubble, go);
+album.append(room, close);
+close.style.cssText = "position:absolute;top:14px;left:14px;padding:8px 16px";
+
+const G = -82, B = -8;                       // standing places
+let visit = 0, index = 0, list = [];
+const walk = (el, from, to, ms = 1800) => {
+  el.style.display = "block";
+  el.style.transform = `translateX(${to}px)`;
+  const steps = [];
+  for (let i = 0; i <= 12; i++)
+    steps.push({ transform: `translate(${from + (to - from) * i / 12}px,${i % 2 ? -7 : 0}px)` });
+  return el.animate(steps, ms).finished;
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function hang() {
+  art.src = list[index];
+  title.textContent = "Room " + (index + 1) + " of " + list.length;
+  go.textContent = index === list.length - 1 ? "Abar prothom theke ↺" : "Porer room →";
 }
-albumBtn.onclick = () => {
+albumBtn.textContent = "Our Museum 🏛️";
+albumBtn.onclick = async () => {
+  const id = ++visit;
+  list = [...pics.children].map(p => p.src);
+  if (!list.length) list = ["photo.jpg"];
+  index = 0; hang();
   album.style.display = "block";
-  slide = 0;
-  nextSlide();
-  clearInterval(show);
-  show = setInterval(nextSlide, 3000);   // 3000 = 3 seconds per photo
+  go.style.display = bubble.style.display = boy.style.display = "none";
+  const off = innerWidth / 2 + 100;
+  await walk(girl, -off, G);
+  if (id !== visit) return;
+  await walk(boy, off, B);
+  if (id !== visit) return;
+  bubble.textContent = "Hi babe 💕"; bubble.style.display = "block";
+  await wait(2200);
+  if (id !== visit) return;
+  bubble.textContent = "Cholo, amader museum ghure dekhi 🤝";
+  go.style.display = "block";
 };
-close.onclick = () => {
-  album.style.display = "none";
-  clearInterval(show);
+go.onclick = async () => {
+  const id = ++visit, off = innerWidth / 2 + 100;
+  go.style.display = bubble.style.display = "none";
+  await Promise.all([walk(girl, G, off + G), walk(boy, B, off + B)]);
+  if (id !== visit) return;
+  index = (index + 1) % list.length; hang();
+  painting.animate([{ opacity: 0 }, { opacity: 1 }], 800);
+  await Promise.all([walk(girl, -off + G, G), walk(boy, -off + B, B)]);
+  if (id !== visit) return;
+  go.style.display = "block";
 };
+close.onclick = () => { visit++; album.style.display = "none"; };
+
 
 (function watch() {
   requestAnimationFrame(watch);
@@ -347,3 +392,4 @@ close.onclick = () => {
 </script>
 </body>
 </html>
+
